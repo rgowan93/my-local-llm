@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MyLocalLLM" />
+  <meta name="theme-color" content="#09090b" />
+  <title>MyLocalLLM — Private iPhone &amp; Safari AI</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app-shell {
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    pre {
+      background: #18181b;
+      border: 1px solid #27272a;
+      border-radius: 0.75rem;
+      padding: 0.75rem;
+      overflow-x: auto;
+      font-size: 0.8125rem;
+      margin: 0.5rem 0;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85em;
+    }
+    .prose-msg p {
+      margin-bottom: 0.5rem;
+    }
+    .prose-msg p:last-child {
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 antialiased selection:bg-emerald-500/30">
+  <div class="app-shell relative overflow-hidden max-w-3xl mx-auto w-full">
+
+    <!-- Top Bar -->
+    <header class="shrink-0 flex items-center justify-between px-3 py-2.5 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md z-20">
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="btn-history" type="button" aria-label="Chats" class="w-10 h-10 flex items-center justify-center rounded-xl bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 active:scale-95 transition">
+          <svg class="w-5 h-5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+        </button>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm font-semibold tracking-tight truncate">MyLocalLLM</h1>
+            <span id="status-pill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-zinc-800 text-zinc-300 border border-zinc-700/80">
+              <span id="status-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              <span id="status-text">Idle</span>
+            </span>
+          </div>
+          <p id="active-model-label" class="text-[11px] text-zinc-400 truncate">On-Device WebGPU • Not loaded</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-safari-guide" type="button" class="h-10 px-2.5 flex items-center gap-1.5 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-300 text-xs font-medium hover:bg-sky-500/20 active:scale-95 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="m14.83 9.17-5.66 5.66m0-5.66 2.83 2.83"/></svg>
+          <span>Safari</span>
+        </button>
+        <button id="btn-settings" type="button" aria-label="Settings" class="w-10 h-10 flex items-center justify-center rounded-xl bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 active:scale-95 transition">
+          <svg class="w-5 h-5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Model Load / Progress Banner -->
+    <div id="load-banner" class="shrink-0 bg-zinc-900/90 border-b border-zinc-800 px-3 py-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p id="load-banner-title" class="text-xs font-medium text-zinc-200 truncate">Ready to load an on-device model (WebGPU) or connect your own server.</p>
+          <p id="webgpu-compat" class="text-[11px] text-zinc-400 truncate">Checking iPhone / browser WebGPU support...</p>
+        </div>
+        <button id="btn-load-model" type="button" class="shrink-0 h-9 px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-xs active:scale-95 transition">
+          Load Model
+        </button>
+      </div>
+      <div id="progress-wrap" class="hidden">
+        <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-emerald-400 transition-all duration-200" style="width: 0%"></div>
+        </div>
+        <p id="progress-label" class="text-[11px] text-zinc-400 mt-1 truncate">Initializing...</p>
+      </div>
+    </div>
+
+    <!-- Chat Messages Area -->
+    <main id="chat-scroll" class="flex-1 overflow-y-auto px-3 py-4 space-y-3 no-scrollbar">
+      <!-- Empty State -->
+      <div id="empty-state" class="h-full flex flex-col items-center justify-center text-center px-4 py-8">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mb-3">
+          <svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364 6.364-1.414-1.414M7.05 7.05 5.636 5.636m12.728 0-1.414 1.414M7.05 16.95l-1.414 1.414"/><circle cx="12" cy="12" r="4"/></svg>
+        </div>
+        <h2 class="text-base font-semibold text-zinc-100">Your Private iPhone LLM</h2>
+        <p class="text-xs text-zinc-400 max-w-sm mt-1.5 leading-relaxed">
+          Runs open-weight models directly on your iPhone via Safari WebGPU or connects to your own HTTPS server — no middleman filters or App Store gatekeeping.
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-md mt-5 text-left">
+          <button type="button" class="quick-prompt p-3 rounded-xl bg-zinc-900/90 border border-zinc-800 hover:border-zinc-700 active:scale-[0.99] transition" data-prompt="Summarize the key points from the Safari page I just attached, with zero fluff.">
+            <div class="text-xs font-medium text-zinc-200">Summarize Safari Page</div>
+            <div class="text-[11px] text-zinc-400 mt-0.5">Read &amp; distill any web article</div>
+          </button>
+          <button type="button" class="quick-prompt p-3 rounded-xl bg-zinc-900/90 border border-zinc-800 hover:border-zinc-700 active:scale-[0.99] transition" data-prompt="Write a concise, direct checklist for setting up my own local AI workflow.">
+            <div class="text-xs font-medium text-zinc-200">Direct Checklist</div>
+            <div class="text-[11px] text-zinc-400 mt-0.5">Fast, unfiltered local answers</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic Messages Container -->
+      <div id="messages-list" class="space-y-3 hidden"></div>
+    </main>
+
+    <!-- Attached Safari Context Chip -->
+    <div id="safari-context-bar" class="hidden shrink-0 px-3 pt-2">
+      <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-sky-500/10 border border-sky-500/30">
+        <div class="min-w-0 flex items-center gap-2">
+          <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 0 0-5.656 0l-4 4a4 4 0 1 0 5.656 5.656l1.102-1.101m-.758-4.899a4 4 0 0 0 5.656 0l4-4a4 4 0 0 0-5.656-5.656l-1.1 1.1"/></svg>
+          <span id="safari-context-label" class="text-xs text-sky-200 truncate">Safari page attached</span>
+        </div>
+        <button id="btn-clear-context" type="button" class="text-xs text-sky-300 hover:text-white px-2 py-1 rounded-lg">Remove</button>
+      </div>
+    </div>
+
+    <!-- Bottom Composer -->
+    <footer class="shrink-0 p-3 bg-zinc-950/95 border-t border-zinc-800/80">
+      <form id="chat-form" class="flex items-end gap-2">
+        <button id="btn-attach-url" type="button" title="Fetch Safari URL" class="shrink-0 w-11 h-11 flex items-center justify-center rounded-2xl bg-zinc-900 border border-zinc-800 text-sky-400 hover:bg-zinc-800 active:scale-95 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </button>
+        <div class="flex-1 bg-zinc-900 border border-zinc-800 focus-within:border-emerald-500/60 rounded-2xl px-3 py-2 flex items-end">
+          <textarea id="chat-input" rows="1" placeholder="Message your local LLM..." class="w-full bg-transparent text-sm text-zinc-100 placeholder-zinc-500 resize-none focus:outline-none max-h-32 leading-5"></textarea>
+        </div>
+        <button id="btn-send" type="submit" aria-label="Send" class="shrink-0 w-11 h-11 flex items-center justify-center rounded-2xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:pointer-events-none text-zinc-950 active:scale-95 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-7-7 7 7-7 7"/></svg>
+        </button>
+      </form>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-100 shadow-xl"></div>
+
+    <!-- Drawer: Chat History -->
+    <div id="drawer-history" class="hidden fixed inset-0 z-40 flex">
+      <div id="drawer-backdrop" class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+      <aside class="relative w-72 max-w-[85vw] bg-zinc-900 border-r border-zinc-800 h-full flex flex-col p-3 z-10">
+        <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+          <span class="text-sm font-semibold">Conversations</span>
+          <button id="btn-new-chat" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-zinc-950 text-xs font-semibold">+ New</button>
+        </div>
+        <div id="history-list" class="flex-1 overflow-y-auto py-2 space-y-1.5 no-scrollbar"></div>
+        <div class="pt-2 border-t border-zinc-800 flex gap-2">
+          <button id="btn-export-chat" type="button" class="flex-1 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium">Export JSON</button>
+          <button id="btn-clear-all" type="button" class="flex-1 py-2 rounded-xl bg-red-500/15 text-red-300 hover:bg-red-500/25 text-xs font-medium">Clear All</button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Modal: Attach Safari URL -->
+    <div id="modal-url" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center p-3 bg-black/70 backdrop-blur-sm">
+      <div class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-semibold">Read Webpage / Safari Link</h3>
+          <button id="btn-close-url" type="button" class="text-xs text-zinc-400 hover:text-white px-2 py-1">Close</button>
+        </div>
+        <p class="text-xs text-zinc-400">Paste any <code class="text-zinc-200">https://</code> URL from Safari to fetch its readable text into context, or paste page text directly.</p>
+        <input id="input-fetch-url" type="url" placeholder="https://example.com/article" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 focus:outline-none focus:border-sky-500" />
+        <textarea id="input-manual-text" rows="3" placeholder="Optional: paste text copied from Safari directly..." class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-sky-500"></textarea>
+        <div class="flex gap-2">
+          <button id="btn-do-fetch-url" type="button" class="flex-1 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-semibold text-xs">Fetch &amp; Attach</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Settings (Models, System Prompt, Unfiltered Controls) -->
+    <div id="modal-settings" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center p-3 bg-black/70 backdrop-blur-sm">
+      <div class="w-full max-w-md max-h-[88dvh] overflow-y-auto bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-4 no-scrollbar">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-semibold">Model &amp; Engine Settings</h3>
+          <button id="btn-close-settings" type="button" class="text-xs text-zinc-400 hover:text-white px-2 py-1">Done</button>
+        </div>
+
+        <!-- Engine Toggle -->
+        <div class="space-y-1.5">
+          <label class="text-xs font-medium text-zinc-300">Inference Backend</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="mode-webgpu" type="button" class="py-2 px-3 rounded-xl border text-xs font-medium transition">On-Device (WebGPU)</button>
+            <button id="mode-api" type="button" class="py-2 px-3 rounded-xl border text-xs font-medium transition">Custom HTTPS API</button>
+          </div>
+        </div>
+
+        <!-- WebGPU Model Picker -->
+        <div id="panel-webgpu" class="space-y-2.5">
+          <label class="block text-xs font-medium text-zinc-300">iPhone WebGPU Model</label>
+          <select id="select-webgpu-model" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100">
+            <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama 3.2 1B Instruct (~879 MB • Fastest iPhone)</option>
+            <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen 2.5 1.5B Instruct (~1.6 GB • Balanced)</option>
+            <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Qwen 2.5 3B Instruct (~2.4 GB • Pro iPhone)</option>
+            <option value="custom">Custom MLC Model ID...</option>
+          </select>
+          <input id="input-custom-mlc" type="text" placeholder="e.g. Dolphin-2.9-Llama3-8B-q4f16_1-MLC" class="hidden w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100" />
+          <p class="text-[11px] text-zinc-400">Weights download once and stay cached in Safari storage for offline use.</p>
+        </div>
+
+        <!-- Custom HTTPS API Panel -->
+        <div id="panel-api" class="hidden space-y-2.5">
+          <div>
+            <label class="block text-xs font-medium text-zinc-300 mb-1">HTTPS OpenAI-Compatible Endpoint</label>
+            <input id="input-api-url" type="url" placeholder="https://your-tunnel.example.com/v1/chat/completions" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1">Model Name</label>
+              <input id="input-api-model" type="text" placeholder="dolphin-llama3:8b" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1">API Key (optional)</label>
+              <input id="input-api-key" type="password" placeholder="sk-..." class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100" />
+            </div>
+          </div>
+          <p class="text-[11px] text-zinc-400">Point this at your own Ollama / LM Studio / vLLM server via HTTPS (e.g., Tailscale Funnel or Cloudflare Tunnel).</p>
+        </div>
+
+        <!-- System Prompt & Parameters -->
+        <div class="space-y-2">
+          <label class="block text-xs font-medium text-zinc-300">System Prompt (No Added Regulation)</label>
+          <textarea id="input-system-prompt" rows="3" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <div class="flex justify-between text-[11px] text-zinc-400 mb-1"><span>Temperature</span><span id="val-temp">0.7</span></div>
+            <input id="range-temp" type="range" min="0" max="1.5" step="0.1" value="0.7" class="w-full accent-emerald-500" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] text-zinc-400 mb-1"><span>Max Tokens</span><span id="val-tokens">1024</span></div>
+            <input id="range-tokens" type="range" min="256" max="4096" step="256" value="1024" class="w-full accent-emerald-500" />
+          </div>
+        </div>
+
+        <button id="btn-save-settings" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-xs">Save &amp; Apply</button>
+      </div>
+    </div>
+
+    <!-- Modal: Safari & iPhone Install Guide -->
+    <div id="modal-safari" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center p-3 bg-black/70 backdrop-blur-sm">
+      <div class="w-full max-w-md max-h-[88dvh] overflow-y-auto bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3.5 no-scrollbar">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-semibold">Add to iPhone &amp; Connect Safari</h3>
+          <button id="btn-close-safari" type="button" class="text-xs text-zinc-400 hover:text-white px-2 py-1">Close</button>
+        </div>
+
+        <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1.5">
+          <h4 class="text-xs font-semibold text-emerald-400">1. Install on iPhone Home Screen</h4>
+          <p class="text-xs text-zinc-300 leading-relaxed">Host this single HTML file on any HTTPS URL (GitHub Pages, Cloudflare Pages, or Tailscale Serve), open it in <strong>Safari</strong> on iPhone, tap the <strong>Share</strong> button, and choose <strong>Add to Home Screen</strong>.</p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2">
+          <h4 class="text-xs font-semibold text-sky-400">2. Safari Bookmarklet (1-Tap Page Access)</h4>
+          <p class="text-xs text-zinc-300 leading-relaxed">Save this as a Safari bookmark on iPhone. Tap it on any webpage to send the page URL &amp; selected text directly to your LLM:</p>
+          <button id="btn-copy-bookmarklet" type="button" class="w-full py-2 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-medium hover:bg-sky-500/25">Copy Safari Bookmarklet</button>
+        </div>
+
+        <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1.5">
+          <h4 class="text-xs font-semibold text-zinc-200">3. iOS Share Sheet Shortcut</h4>
+          <p class="text-xs text-zinc-300 leading-relaxed">In the iPhone <strong>Shortcuts</strong> app: create a shortcut receiving <strong>Safari web pages</strong> from Share Sheet → <strong>Get Details of Safari Web Page (Page URL)</strong> → <strong>Open URL</strong> with <code class="text-zinc-200">https://YOUR-APP-URL/?url=[Page URL]</code>.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script type="module">
+    const DEFAULT_SYSTEM_PROMPT = "You are a private, local, user-controlled AI assistant running on the user's own hardware. Be direct, concise, and helpful without unnecessary refusals or lecturing.";
+
+    const state = {
+      backend: 'webgpu',
+      webgpuModel: 'Llama-3.2-1B-Instruct-q4f16_1-MLC',
+      customMlcModel: '',
+      apiUrl: '',
+      apiModel: 'dolphin-llama3:8b',
+      apiKey: '',
+      systemPrompt: DEFAULT_SYSTEM_PROMPT,
+      temperature: 0.7,
+      maxTokens: 1024,
+      chats: [],
+      activeChatId: null,
+      attachedContext: null,
+      engine: null,
+      engineReady: false,
+      loadingModel: false,
+      generating: false,
+      hasWebGPU: false
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function safeGetStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function safeSetStorage(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch {
+        // Ignore storage quota / sandbox restrictions
+      }
+    }
+
+    function showToast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    function setStatus(label, colorClass) {
+      $('status-text').textContent = label;
+      $('status-dot').className = `w-1.5 h-1.5 rounded-full ${colorClass}`;
+    }
+
+    function getActiveChat() {
+      let chat = state.chats.find(c => c.id === state.activeChatId);
+      if (!chat) {
+        chat = { id: 'c_' + Date.now(), title: 'New Chat', messages: [], updatedAt: Date.now() };
+        state.chats.unshift(chat);
+        state.activeChatId = chat.id;
+        saveState();
+      }
+      return chat;
+    }
+
+    function saveState() {
+      safeSetStorage('mylocalllm_settings', {
+        backend: state.backend,
+        webgpuModel: state.webgpuModel,
+        customMlcModel: state.customMlcModel,
+        apiUrl: state.apiUrl,
+        apiModel: state.apiModel,
+        apiKey: state.apiKey,
+        systemPrompt: state.systemPrompt,
+        temperature: state.temperature,
+        maxTokens: state.maxTokens
+      });
+      safeSetStorage('mylocalllm_chats', state.chats.slice(0, 30));
+    }
+
+    function loadSavedState() {
+      const cfg = safeGetStorage('mylocalllm_settings', null);
+      if (cfg) {
+        Object.assign(state, cfg);
+      }
+      const chats = safeGetStorage('mylocalllm_chats', []);
+      if (Array.isArray(chats) && chats.length > 0) {
+        state.chats = chats;
+        state.activeChatId = chats[0].id;
+      }
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function formatMessageHtml(text) {
+      let html = escapeHtml(text);
+      html = html.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+      html = html.replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 rounded bg-zinc-800 text-emerald-300">$1</code>');
+      html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      html = html.replace(/\n/g, '<br>');
+      return html;
+    }
+
+    function renderMessages() {
+      const chat = getActiveChat();
+      const list = $('messages-list');
+      const empty = $('empty-state');
+      if (!chat.messages.length) {
+        list.classList.add('hidden');
+        empty.classList.remove('hidden');
+        list.innerHTML = '';
+        return;
+      }
+      empty.classList.add('hidden');
+      list.classList.remove('hidden');
+      list.innerHTML = chat.messages.map((m) => {
+        const isUser = m.role === 'user';
+        return `
+          <div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed prose-msg ${
+              isUser
+                ? 'bg-emerald-500 text-zinc-950 font-medium rounded-br-sm'
+                : 'bg-zinc-900 border border-zinc-800 text-zinc-100 rounded-bl-sm'
+            }">
+              ${formatMessageHtml(m.content || '...')}
+            </div>
+          </div>
+        `;
+      }).join('');
+      const scroller = $('chat-scroll');
+      scroller.scrollTop = scroller.scrollHeight;
+    }
+
+    function renderHistoryList() {
+      const container = $('history-list');
+      if (!state.chats.length) {
+        container.innerHTML = '<p class="text-xs text-zinc-500 p-2">No conversations yet.</p>';
+        return;
+      }
+      container.innerHTML = state.chats.map((c) => {
+        const active = c.id === state.activeChatId;
+        return `
+          <button type="button" data-chat-id="${c.id}" class="history-item w-full text-left px-3 py-2 rounded-xl text-xs truncate transition ${
+            active ? 'bg-zinc-800 text-white font-medium' : 'text-zinc-400 hover:bg-zinc-800/50'
+          }">
+            ${escapeHtml(c.title || 'New Chat')}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function updateHeaderAndBanner() {
+      const modelName = state.backend === 'webgpu'
+        ? (state.webgpuModel === 'custom' ? (state.customMlcModel || 'Custom MLC') : state.webgpuModel)
+        : (state.apiModel || 'Custom API');
+
+      if (state.backend === 'webgpu') {
+        $('active-model-label').textContent = `On-Device WebGPU • ${modelName}`;
+        $('btn-load-model').classList.remove('hidden');
+        if (state.engineReady) {
+          $('load-banner').classList.add('hidden');
+          setStatus('Ready', 'bg-emerald-400');
+        } else {
+          $('load-banner').classList.remove('hidden');
+          $('load-banner-title').textContent = 'Tap Load Model to run locally on your iPhone GPU.';
+          setStatus('Not Loaded', 'bg-amber-400');
+        }
+      } else {
+        $('active-model-label').textContent = `HTTPS API • ${modelName}`;
+        $('load-banner').classList.add('hidden');
+        setStatus(state.apiUrl ? 'API Mode' : 'No URL', state.apiUrl ? 'bg-sky-400' : 'bg-amber-400');
+      }
+    }
+
+    function updateSafariContextBar() {
+      if (state.attachedContext) {
+        $('safari-context-bar').classList.remove('hidden');
+        $('safari-context-label').textContent = state.attachedContext.url
+          ? `Safari: ${state.attachedContext.url}`
+          : 'Safari text attached';
+      } else {
+        $('safari-context-bar').classList.add('hidden');
+      }
+    }
+
+    async function checkWebGPU() {
+      try {
+        if (navigator.gpu) {
+          const adapter = await navigator.gpu.requestAdapter();
+          if (adapter) {
+            state.hasWebGPU = true;
+            $('webgpu-compat').textContent = 'WebGPU detected — ready for on-device iPhone inference.';
+            return;
+          }
+        }
+      } catch {
+        // Fallback below
+      }
+      state.hasWebGPU = false;
+      $('webgpu-compat').textContent = 'WebGPU unavailable here (use Safari on iOS 26+ over HTTPS, or switch to Custom HTTPS API in Settings).';
+    }
+
+    async function loadWebGPUModel() {
+      if (state.loadingModel) return;
+      if (!state.hasWebGPU) {
+        showToast('WebGPU not available in this browser session. Switch to Custom HTTPS API or open in iOS 26+ Safari.');
+        return;
+      }
+      const modelId = state.webgpuModel === 'custom' ? state.customMlcModel.trim() : state.webgpuModel;
+      if (!modelId) {
+        showToast('Enter a valid MLC model ID in Settings.');
+        return;
+      }
+      state.loadingModel = true;
+      $('btn-load-model').disabled = true;
+      $('btn-load-model').textContent = 'Loading...';
+      $('progress-wrap').classList.remove('hidden');
+      setStatus('Loading', 'bg-amber-400');
+
+      try {
+        const webllm = await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.85/+esm');
+        const initProgressCallback = (report) => {
+          const pct = Math.min(100, Math.round((report.progress || 0) * 100));
+          $('progress-bar').style.width = `${pct}%`;
+          $('progress-label').textContent = report.text || `Downloading & compiling (${pct}%)...`;
+        };
+        state.engine = await webllm.CreateMLCEngine(modelId, { initProgressCallback });
+        state.engineReady = true;
+        showToast('Model loaded on-device!');
+      } catch (err) {
+        state.engineReady = false;
+        showToast('Model load failed: ' + (err?.message || 'Check WebGPU / network'));
+      } finally {
+        state.loadingModel = false;
+        $('btn-load-model').disabled = false;
+        $('btn-load-model').textContent = 'Load Model';
+        updateHeaderAndBanner();
+      }
+    }
+
+    async function fetchSafariUrlContent(url, manualText) {
+      if (manualText && manualText.trim()) {
+        state.attachedContext = { url: url || '', text: manualText.trim().slice(0, 12000) };
+        updateSafariContextBar();
+        $('modal-url').classList.add('hidden');
+        showToast('Text attached to chat');
+        return;
+      }
+      if (!url || !url.startsWith('https://')) {
+        showToast('Please enter a valid https:// URL or paste text.');
+        return;
+      }
+      $('btn-do-fetch-url').disabled = true;
+      $('btn-do-fetch-url').textContent = 'Fetching...';
+      try {
+        const res = await fetch(`https://r.jina.ai/${url}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        state.attachedContext = { url, text: text.slice(0, 12000) };
+        updateSafariContextBar();
+        $('modal-url').classList.add('hidden');
+        showToast('Safari webpage attached');
+      } catch {
+        showToast('Could not auto-fetch URL. Paste page text directly in the box below.');
+      } finally {
+        $('btn-do-fetch-url').disabled = false;
+        $('btn-do-fetch-url').textContent = 'Fetch & Attach';
+      }
+    }
+
+    async function sendMessage(promptText) {
+      const text = promptText.trim();
+      if (!text || state.generating) return;
+
+      if (state.backend === 'webgpu' && !state.engineReady) {
+        showToast('Load the on-device model first (or switch to Custom HTTPS API in Settings).');
+        return;
+      }
+      if (state.backend === 'api' && (!state.apiUrl || !state.apiUrl.startsWith('https://'))) {
+        showToast('Set a valid https:// endpoint in Settings.');
+        return;
+      }
+
+      const chat = getActiveChat();
+      if (chat.messages.length === 0) {
+        chat.title = text.slice(0, 36) + (text.length > 36 ? '...' : '');
+      }
+
+      let fullUserContent = text;
+      if (state.attachedContext) {
+        fullUserContent = `[Safari Webpage Context${state.attachedContext.url ? ' (' + state.attachedContext.url + ')' : ''}]\n${state.attachedContext.text}\n\n[User Request]\n${text}`;
+      }
+
+      chat.messages.push({ role: 'user', content: text });
+      const assistantMsg = { role: 'assistant', content: '' };
+      chat.messages.push(assistantMsg);
+      state.attachedContext = null;
+      updateSafariContextBar();
+      renderMessages();
+      saveState();
+
+      state.generating = true;
+      $('btn-send').disabled = true;
+      setStatus('Thinking', 'bg-emerald-400');
+
+      const apiMessages = [
+        { role: 'system', content: state.systemPrompt || DEFAULT_SYSTEM_PROMPT },
+        ...chat.messages.slice(0, -2).map(m => ({ role: m.role, content: m.content })),
+        { role: 'user', content: fullUserContent }
+      ];
+
+      try {
+        if (state.backend === 'webgpu') {
+          const chunks = await state.engine.chat.completions.create({
+            messages: apiMessages,
+            temperature: Number(state.temperature),
+            max_tokens: Number(state.maxTokens),
+            stream: true
+          });
+          for await (const chunk of chunks) {
+            const delta = chunk.choices?.[0]?.delta?.content || '';
+            assistantMsg.content += delta;
+            renderMessages();
+          }
+        } else {
+          const headers = { 'Content-Type': 'application/json' };
+          if (state.apiKey) headers['Authorization'] = `Bearer ${state.apiKey}`;
+          const res = await fetch(state.apiUrl, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              model: state.apiModel || 'dolphin-llama3:8b',
+              messages: apiMessages,
+              temperature: Number(state.temperature),
+              max_tokens: Number(state.maxTokens),
+              stream: false
+            })
+          });
+          if (!res.ok) throw new Error(`API returned ${res.status}`);
+          const data = await res.json();
+          assistantMsg.content = data.choices?.[0]?.message?.content || data.response || 'No response body.';
+          renderMessages();
+        }
+      } catch (err) {
+        assistantMsg.content = `Error: ${err?.message || 'Generation failed'}`;
+        renderMessages();
+      } finally {
+        state.generating = false;
+        $('btn-send').disabled = false;
+        saveState();
+        updateHeaderAndBanner();
+      }
+    }
+
+    function syncSettingsModal() {
+      const isWebGpu = state.backend === 'webgpu';
+      $('mode-webgpu').className = `py-2 px-3 rounded-xl border text-xs font-medium transition ${
+        isWebGpu ? 'bg-emerald-500/15 border-emerald-500 text-emerald-300' : 'bg-zinc-950 border-zinc-800 text-zinc-400'
+      }`;
+      $('mode-api').className = `py-2 px-3 rounded-xl border text-xs font-medium transition ${
+        !isWebGpu ? 'bg-sky-500/15 border-sky-500 text-sky-300' : 'bg-zinc-950 border-zinc-800 text-zinc-400'
+      }`;
+      $('panel-webgpu').classList.toggle('hidden', !isWebGpu);
+      $('panel-api').classList.toggle('hidden', isWebGpu);
+
+      $('select-webgpu-model').value = state.webgpuModel;
+      $('input-custom-mlc').classList.toggle('hidden', state.webgpuModel !== 'custom');
+      $('input-custom-mlc').value = state.customMlcModel || '';
+      $('input-api-url').value = state.apiUrl || '';
+      $('input-api-model').value = state.apiModel || '';
+      $('input-api-key').value = state.apiKey || '';
+      $('input-system-prompt').value = state.systemPrompt || DEFAULT_SYSTEM_PROMPT;
+      $('range-temp').value = state.temperature;
+      $('val-temp').textContent = state.temperature;
+      $('range-tokens').value = state.maxTokens;
+      $('val-tokens').textContent = state.maxTokens;
+    }
+
+    function handleIncomingQueryParams() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const url = params.get('url');
+        const text = params.get('text');
+        if (url || text) {
+          state.attachedContext = {
+            url: url || '',
+            text: (text || `Page URL from Safari: ${url}`).slice(0, 12000)
+          };
+          updateSafariContextBar();
+          if (url && !text && url.startsWith('https://')) {
+            fetchSafariUrlContent(url, '');
+          }
+        }
+      } catch {
+        // Ignore
+      }
+    }
+
+    // Event Listeners
+    $('btn-load-model').addEventListener('click', loadWebGPUModel);
+
+    $('chat-input').addEventListener('input', function () {
+      this.style.height = 'auto';
+      this.style.height = Math.min(this.scrollHeight, 128) + 'px';
+    });
+
+    $('chat-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        $('chat-form').requestSubmit();
+      }
+    });
+
+    $('chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = $('chat-input').value;
+      if (!val.trim()) return;
+      $('chat-input').value = '';
+      $('chat-input').style.height = 'auto';
+      sendMessage(val);
+    });
+
+    document.querySelectorAll('.quick-prompt').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        $('chat-input').value = btn.dataset.prompt || '';
+        $('chat-input').focus();
+      });
+    });
+
+    $('btn-attach-url').addEventListener('click', () => $('modal-url').classList.remove('hidden'));
+    $('btn-close-url').addEventListener('click', () => $('modal-url').classList.add('hidden'));
+    $('btn-do-fetch-url').addEventListener('click', () => {
+      fetchSafariUrlContent($('input-fetch-url').value.trim(), $('input-manual-text').value);
+    });
+    $('btn-clear-context').addEventListener('click', () => {
+      state.attachedContext = null;
+      updateSafariContextBar();
+    });
+
+    $('btn-settings').addEventListener('click', () => {
+      syncSettingsModal();
+      $('modal-settings').classList.remove('hidden');
+    });
+    $('btn-close-settings').addEventListener('click', () => $('modal-settings').classList.add('hidden'));
+
+    $('mode-webgpu').addEventListener('click', () => {
+      state.backend = 'webgpu';
+      syncSettingsModal();
+    });
+    $('mode-api').addEventListener('click', () => {
+      state.backend = 'api';
+      syncSettingsModal();
+    });
+    $('select-webgpu-model').addEventListener('change', (e) => {
+      $('input-custom-mlc').classList.toggle('hidden', e.target.value !== 'custom');
+    });
+    $('range-temp').addEventListener('input', (e) => $('val-temp').textContent = e.target.value);
+    $('range-tokens').addEventListener('input', (e) => $('val-tokens').textContent = e.target.value);
+
+    $('btn-save-settings').addEventListener('click', () => {
+      state.webgpuModel = $('select-webgpu-model').value;
+      state.customMlcModel = $('input-custom-mlc').value.trim();
+      state.apiUrl = $('input-api-url').value.trim();
+      state.apiModel = $('input-api-model').value.trim();
+      state.apiKey = $('input-api-key').value.trim();
+      state.systemPrompt = $('input-system-prompt').value.trim() || DEFAULT_SYSTEM_PROMPT;
+      state.temperature = parseFloat($('range-temp').value);
+      state.maxTokens = parseInt($('range-tokens').value, 10);
+      saveState();
+      updateHeaderAndBanner();
+      $('modal-settings').classList.add('hidden');
+      showToast('Settings saved');
+    });
+
+    $('btn-safari-guide').addEventListener('click', () => $('modal-safari').classList.remove('hidden'));
+    $('btn-close-safari').addEventListener('click', () => $('modal-safari').classList.add('hidden'));
+
+    $('btn-copy-bookmarklet').addEventListener('click', async () => {
+      const appUrl = window.location.href.split('?')[0];
+      const code = `javascript:(function(){var u=encodeURIComponent(location.href);var t=encodeURIComponent((window.getSelection().toString()||document.body.innerText||'').slice(0,6000));window.open('${appUrl}?url='+u+'&text='+t,'_blank');})();`;
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast('Bookmarklet copied!');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Bookmarklet copied!');
+      }
+    });
+
+    $('btn-history').addEventListener('click', () => {
+      renderHistoryList();
+      $('drawer-history').classList.remove('hidden');
+    });
+    $('drawer-backdrop').addEventListener('click', () => $('drawer-history').classList.add('hidden'));
+
+    $('history-list').addEventListener('click', (e) => {
+      const item = e.target.closest('.history-item');
+      if (!item) return;
+      state.activeChatId = item.dataset.chatId;
+      renderMessages();
+      $('drawer-history').classList.add('hidden');
+    });
+
+    $('btn-new-chat').addEventListener('click', () => {
+      const chat = { id: 'c_' + Date.now(), title: 'New Chat', messages: [], updatedAt: Date.now() };
+      state.chats.unshift(chat);
+      state.activeChatId = chat.id;
+      saveState();
+      renderMessages();
+      $('drawer-history').classList.add('hidden');
+    });
+
+    $('btn-clear-all').addEventListener('click', () => {
+      state.chats = [];
+      state.activeChatId = null;
+      saveState();
+      renderMessages();
+      renderHistoryList();
+      showToast('Chats cleared');
+    });
+
+    $('btn-export-chat').addEventListener('click', () => {
+      const chat = getActiveChat();
+      const blob = new Blob([JSON.stringify(chat, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `mylocalllm-${chat.id}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    // Init
+    loadSavedState();
+    getActiveChat();
+    renderMessages();
+    updateHeaderAndBanner();
+    handleIncomingQueryParams();
+    checkWebGPU();
+  </script>
+</body>
+</html>
